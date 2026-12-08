@@ -1,24 +1,24 @@
 output "ecr_repository_url" {
-  value       = aws_ecr_repository.app.repository_url
+  value = aws_ecr_repository.app.repository_url
   description = "ECR image repository URL"
 }
 
 output "ec2_instance_id" {
-  value       = aws_instance.app.id
-  description = "EC2 instance ID for SSM deployment"
+  value = data.aws_instance.app.id
+  description = "Existing EC2 instance ID used for deployment"
 }
 
-output "ec2_public_ip" {
-  value       = aws_instance.app.public_ip
-  description = "Public IP for the demo API"
-}
-
-output "api_url" {
-  value       = "http://${aws_instance.app.public_ip}:8000"
-  description = "Demo API base URL; configure HTTPS before production"
+output "ec2_instance_type" {
+  value = data.aws_instance.app.instance_type
+  description = "Type of the existing deployment target"
 }
 
 output "github_actions_role_arn" {
-  value       = aws_iam_role.github_actions.arn
-  description = "Set this as GitHub Actions secret AWS_ROLE_TO_ASSUME"
+  value = aws_iam_role.github_actions.arn
+  description = "GitHub Actions role ARN"
+}
+
+output "ec2_instance_profile_arn" {
+  value = aws_iam_instance_profile.ec2.arn
+  description = "Profile to consider only if the instance has no suitable existing profile"
 }
