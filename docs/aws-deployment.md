@@ -1,4 +1,4 @@
-# AWS deployment guide (ap-south-1)
+# AWS deployment guide (Sydney — ap-southeast-2)
 
 ## Prerequisites
 
@@ -50,7 +50,7 @@ Secret:
 - `AWS_ROLE_TO_ASSUME`: Terraform output `github_actions_role_arn`
 
 Variables:
-- `AWS_REGION`: `ap-south-1`
+- `AWS_REGION`: `ap-southeast-2`
 - `ECR_REPOSITORY`: `devops-task-manager`
 - `EC2_INSTANCE_ID`: Terraform output `ec2_instance_id`
 - `ENABLE_AWS_DEPLOYMENT`: `true`
