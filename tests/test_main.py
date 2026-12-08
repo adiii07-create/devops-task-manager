@@ -1,97 +1,48 @@
+import pytest
 from fastapi.testclient import TestClient
-from app.main import app, tasks
 import app.main as main
 
-client = TestClient(app)
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "DATABASE_PATH", str(tmp_path / "test.db"))
+    main.initialize_database()
+    with TestClient(main.app) as test_client:
+        yield test_client
 
+def payload(**overrides):
+    data = {"title": "Learn Kubernetes", "description": "Deploy the API", "completed": False}
+    data.update(overrides)
+    return data
 
-def setup_function():
-    tasks.clear()
-    main.task_id_counter = 1
+def test_home_and_health(client):
+    assert client.get("/").status_code == 200
+    assert client.get("/health").json()["database"] == "connected"
+    assert client.get("/ready").status_code == 200
 
+def test_create_and_list_tasks(client):
+    response = client.post("/tasks", json=payload())
+    assert response.status_code == 201
+    assert response.json()["title"] == "Learn Kubernetes"
+    assert len(client.get("/tasks").json()) == 1
 
-def test_home():
-    response = client.get("/")
+def test_get_update_delete_task(client):
+    created = client.post("/tasks", json=payload()).json()
+    task_id = created["id"]
+    updated = client.put(f"/tasks/{task_id}", json=payload(completed=True))
+    assert updated.status_code == 200
+    assert updated.json()["completed"] is True
+    assert client.delete(f"/tasks/{task_id}").status_code == 204
+    assert client.get(f"/tasks/{task_id}").status_code == 404
+
+def test_missing_task_returns_404(client):
+    assert client.get("/tasks/999").status_code == 404
+    assert client.put("/tasks/999", json=payload()).status_code == 404
+    assert client.delete("/tasks/999").status_code == 404
+
+def test_validation_rejects_empty_title(client):
+    assert client.post("/tasks", json=payload(title="")).status_code == 422
+
+def test_metrics_exposed(client):
+    response = client.get("/metrics")
     assert response.status_code == 200
-    assert "Welcome" in response.json()["message"]
-
-
-def test_health():
-    response = client.get("/health")
-    assert response.status_code == 200
-    assert response.json()["status"] == "healthy"
-
-
-def test_create_task():
-    response = client.post(
-        "/tasks",
-        json={
-            "title": "Learn Docker",
-            "description": "Practice containerization",
-            "completed": False,
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["title"] == "Learn Docker"
-    assert response.json()["id"] == 1
-
-
-def test_get_tasks():
-    client.post(
-        "/tasks",
-        json={
-            "title": "Learn AWS",
-            "description": "Practice EC2",
-            "completed": False,
-        },
-    )
-
-    response = client.get("/tasks")
-
-    assert response.status_code == 200
-    assert len(response.json()) == 1
-    assert response.json()[0]["title"] == "Learn AWS"
-
-
-def test_update_task():
-    client.post(
-        "/tasks",
-        json={
-            "title": "Learn Python",
-            "description": "Python basics",
-            "completed": False,
-        },
-    )
-
-    response = client.put(
-        "/tasks/1",
-        json={
-            "title": "Learn Python",
-            "description": "Advanced Python",
-            "completed": True,
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["completed"] is True
-    assert response.json()["description"] == "Advanced Python"
-
-
-def test_delete_task():
-    client.post(
-        "/tasks",
-        json={
-            "title": "Learn Git",
-            "description": "Git basics",
-            "completed": False,
-        },
-    )
-
-    response = client.delete("/tasks/1")
-
-    assert response.status_code == 200
-    assert response.json()["message"] == "Task deleted successfully"
-
-    get_response = client.get("/tasks/1")
-    assert get_response.status_code == 404
+    assert "http_requests_total" in response.text
