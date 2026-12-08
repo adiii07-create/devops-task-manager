@@ -97,6 +97,8 @@ Generate API requests through Swagger to populate metrics. Stop services with `d
 
 ## AWS + Terraform
 
+The default AWS region for this project is Sydney (`ap-southeast-2`).
+
 Follow [docs/aws-deployment.md](docs/aws-deployment.md). The cloud workflow is opt-in and uses GitHub OIDC, ECR and SSM. Review AWS costs and restrict API ingress before applying.
 
 ## Kubernetes
