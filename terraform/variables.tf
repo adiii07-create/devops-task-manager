@@ -1,47 +1,28 @@
 variable "aws_region" {
-  description = "AWS region for the project"
-  type        = string
-  default     = "ap-southeast-2"
+  description = "AWS region where the existing EC2 instance is running"
+  type = string
+  default = "ap-southeast-2"
 }
 
 variable "project_name" {
   description = "Resource name prefix"
-  type        = string
-  default     = "devops-task-manager"
+  type = string
+  default = "devops-task-manager"
 }
 
-variable "instance_type" {
-  description = "EC2 instance type; t3.micro is suitable only for a light learning demo"
-  type        = string
-  default     = "t3.small"
-}
-
-variable "ssh_allowed_cidr" {
-  description = "Your public IP in CIDR notation for optional SSH. Use an empty list to disable SSH."
-  type        = list(string)
-  default     = []
-}
-
-variable "app_allowed_cidr" {
-  description = "CIDRs allowed to reach the demo API on port 8000"
-  type        = list(string)
-  default     = []
+variable "ec2_instance_id" {
+  description = "Existing EC2 instance ID; Terraform will not create or replace it"
+  type = string
 }
 
 variable "github_repository" {
-  description = "GitHub owner/repository allowed to assume the deployment role"
-  type        = string
-  default     = "adiii07-create/devops-task-manager"
+  description = "GitHub repository allowed to assume the deployment role"
+  type = string
+  default = "adiii07-create/devops-task-manager"
 }
 
 variable "github_branch" {
   description = "Branch allowed to deploy"
-  type        = string
-  default     = "main"
-}
-
-variable "public_key" {
-  description = "Optional SSH public key material; leave empty when using SSM only"
-  type        = string
-  default     = ""
+  type = string
+  default = "main"
 }
