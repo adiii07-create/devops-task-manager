@@ -97,9 +97,9 @@ Generate API requests through Swagger to populate metrics. Stop services with `d
 
 ## AWS + Terraform
 
-The default AWS region for this project is Sydney (`ap-southeast-2`).
+The default AWS region is Sydney (`ap-southeast-2`). The Terraform configuration is set up to reference the existing `t3.micro` EC2 instance `i-059a9940de286cc42`; it does not create or replace an EC2 instance. The stopped instance `i-077fc696b4c455adc` is not used.
 
-Follow [docs/aws-deployment.md](docs/aws-deployment.md). The cloud workflow is opt-in and uses GitHub OIDC, ECR and SSM. Review AWS costs and restrict API ingress before applying.
+Follow [docs/aws-deployment.md](docs/aws-deployment.md). The cloud workflow is opt-in and uses GitHub OIDC, ECR and SSM. Confirm the instance's current IAM profile and SSM status before deployment, and review the Terraform plan and AWS costs before applying.
 
 ## Kubernetes
 
