@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS region for the project"
   type        = string
-  default     = "ap-south-1"
+  default     = "ap-southeast-2"
 }
 
 variable "project_name" {
@@ -25,7 +25,7 @@ variable "ssh_allowed_cidr" {
 variable "app_allowed_cidr" {
   description = "CIDRs allowed to reach the demo API on port 8000"
   type        = list(string)
-  default     = ["0.0.0.0/0"]
+  default     = []
 }
 
 variable "github_repository" {
