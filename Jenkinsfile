@@ -5,7 +5,7 @@ pipeline {
         disableConcurrentBuilds()
     }
     environment {
-        AWS_REGION = 'ap-south-1'
+        AWS_REGION = 'ap-southeast-2'
         ECR_REPOSITORY = 'devops-task-manager'
         IMAGE_TAG = "${BUILD_NUMBER}"
     }
