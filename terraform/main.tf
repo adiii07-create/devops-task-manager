@@ -110,20 +110,6 @@ resource "aws_instance" "app" {
     dnf install -y docker
     systemctl enable --now docker
     usermod -aG docker ec2-user
-    mkdir -p /opt/task-manager
-    cat >/etc/systemd/system/task-manager.service <<'SERVICE'
-    [Unit]
-    Description=DevOps Task Manager container
-    After=docker.service
-    Requires=docker.service
-    [Service]
-    Restart=always
-    ExecStartPre=-/usr/bin/docker rm -f task-manager
-    ExecStart=/usr/bin/docker run --name task-manager --restart unless-stopped -p 8000:8000 -v task-manager-data:/data -e DATABASE_PATH=/data/tasks.db ${aws_ecr_repository.app.repository_url}:latest
-    ExecStop=/usr/bin/docker stop task-manager
-    [Install]
-    WantedBy=multi-user.target
-    SERVICE
   USERDATA
   user_data_replace_on_change = true
   metadata_options {
