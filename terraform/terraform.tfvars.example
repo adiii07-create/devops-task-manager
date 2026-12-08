@@ -1,0 +1,5 @@
+aws_region       = "ap-southeast-2"
+project_name      = "devops-task-manager"
+ec2_instance_id   = "i-059a9940de286cc42"
+github_repository = "adiii07-create/devops-task-manager"
+github_branch     = "main"

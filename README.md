@@ -1,215 +1,117 @@
-# DevOps Task Manager API
+# DevOps Task Manager
 
-A working FastAPI task-management application that is used as an end-to-end DevOps learning project. It covers the original project scope: backend API, source control, automated tests, Docker, GitHub Actions, Amazon ECR, EC2, Terraform, Jenkins, and Prometheus/Grafana monitoring.
+An end-to-end DevOps learning project: FastAPI, SQLite, Docker, GitHub Actions, Terraform, AWS EC2/ECR, Kubernetes, Prometheus and Grafana.
 
-> EC2 is the first deployment target. Kubernetes/EKS is an advanced extension, not part of the initial implementation, to avoid unnecessary complexity and AWS cost.
+See [architecture](docs/architecture.md) and the [AWS deployment guide](docs/aws-deployment.md).
 
 ## Features
 
-- Create, list, retrieve, update and delete tasks.
-- Health check at `/health`.
+- REST API to create, list, retrieve, update and delete tasks.
+- SQLite persistence across application restarts.
+- Health/readiness endpoints: `/health`, `/ready`.
 - Prometheus metrics at `/metrics`.
-- SQLite persistence; data survives application/container restarts while the named Docker volume is retained.
+- Automated linting, tests and container build in GitHub Actions.
+- Optional AWS image publishing and EC2 deployment through GitHub OIDC and SSM.
+- Terraform infrastructure definitions and Kubernetes manifests.
+- Prometheus and Grafana local monitoring stack with a provisioned dashboard.
 
-## Tools and purpose
+## Technology stack
 
-| Tool | Purpose |
+| Technology | Role |
 |---|---|
-| Python + FastAPI | Backend application |
-| Git + GitHub | Source control |
-| Pytest | Automated testing |
-| Ruff | Python linting |
-| Docker | Containerization |
-| Docker Compose | Local multi-container orchestration |
-| GitHub Actions | CI/CD |
-| Amazon ECR | Docker image registry |
-| Amazon EC2 | Application hosting |
+| Python + FastAPI | REST API |
+| SQLite | Persistent database |
+| Pytest + Ruff | Testing and linting |
+| Docker + Compose | Containerization |
+| GitHub Actions | Primary CI/CD |
+| AWS ECR + EC2 + IAM + SSM | Cloud deployment |
 | Terraform | Infrastructure as Code |
-| Jenkins | Alternative CI/CD pipeline practice |
-| Prometheus + Grafana | Monitoring |
-
-## Project structure
-
-```text
-devops-task-manager/
-├── app/                         # FastAPI application and SQLite layer
-├── tests/                       # Pytest suite
-├── .github/workflows/           # CI/CD and Terraform validation
-├── monitoring/                  # Prometheus and Grafana configuration
-├── terraform/                   # AWS infrastructure as code
-├── scripts/                     # EC2 deployment helper
-├── docs/                        # Architecture and AWS deployment guide
-├── Dockerfile
-├── docker-compose.yml
-├── Jenkinsfile
-├── requirements.txt
-└── requirements-dev.txt
-```
+| Kubernetes | Container orchestration |
+| Prometheus + Grafana | Metrics and dashboards |
+| Jenkins | Optional alternative CI pipeline |
 
 ## Run locally
 
-Python 3.12+ is recommended.
-
-Windows PowerShell:
-
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-Git Bash:
+Python 3.12+:
 
 ```bash
-python -m venv venv
-source venv/Scripts/activate
-```
-
-Install dependencies and run:
-
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements-dev.txt
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
-Open:
-- API: http://127.0.0.1:8000/
-- Swagger: http://127.0.0.1:8000/docs
-- Health: http://127.0.0.1:8000/health
-- Metrics: http://127.0.0.1:8000/metrics
+On Windows PowerShell, activate with `.venv\\Scripts\\Activate.ps1`. Open `http://127.0.0.1:8000/docs`. Default database: `data/tasks.db`; override with `DATABASE_PATH`.
 
-By default, local SQLite data is stored at `./data/tasks.db`. Set `DATABASE_PATH` to change it.
+## API
 
-## API endpoints
-
-| Method | Endpoint | Description |
+| Method | Path | Purpose |
 |---|---|---|
-| GET | `/` | Welcome message |
-| GET | `/health` | Health check |
-| POST | `/tasks` | Create a task |
-| GET | `/tasks` | List all tasks |
-| GET | `/tasks/{task_id}` | Retrieve one task |
-| PUT | `/tasks/{task_id}` | Update a task |
-| DELETE | `/tasks/{task_id}` | Delete a task |
+| GET | `/` | Welcome |
+| GET | `/health` | Health/database check |
+| GET | `/ready` | Readiness |
+| POST | `/tasks` | Create task (201) |
+| GET | `/tasks` | List tasks |
+| GET | `/tasks/{id}` | Get task |
+| PUT | `/tasks/{id}` | Update task |
+| DELETE | `/tasks/{id}` | Delete task (204) |
 | GET | `/metrics` | Prometheus metrics |
 
-Example POST body:
-
-```json
-{
-  "title": "Learn Docker",
-  "description": "Containerize the FastAPI application",
-  "completed": false
-}
-```
-
-A successful create returns HTTP `201 Created`.
-
-## Tests and lint
+Example:
 
 ```bash
-pytest -v
-pytest -v --cov=app --cov-report=term-missing
+curl -X POST http://127.0.0.1:8000/tasks \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Learn Terraform","description":"Provision AWS with IaC","completed":false}'
+```
+
+## Tests
+
+```bash
 ruff check app tests
+pytest -v --cov=app --cov-report=term-missing
 ```
 
 ## Docker
 
 ```bash
-docker build -t devops-task-manager:v1 .
-docker run -d --name task-manager -p 8000:8000 -v task-manager-data:/data devops-task-manager:v1
-docker ps
-docker logs task-manager
+docker build -t devops-task-manager:local .
+docker run -d --name task-manager -p 8000:8000 \
+  -v task-manager-data:/data \
+  -e DATABASE_PATH=/data/tasks.db devops-task-manager:local
 ```
 
-The image runs as a non-root user and includes a Docker health check.
+## Docker Compose + monitoring
 
-## Docker Compose
-
-```bash
-docker compose up -d --build
-docker compose ps
-docker compose logs -f api
-```
-
-Stop services without deleting stored data:
-
-```bash
-docker compose down
-```
-
-Delete containers and all named data volumes (destructive):
-
-```bash
-docker compose down -v
-```
-
-## Prometheus and Grafana
-
-Copy `.env.example` to `.env` and set a strong `GRAFANA_ADMIN_PASSWORD`. Start the monitoring profile:
+Copy `.env.example` to `.env` and set a strong Grafana password:
 
 ```bash
 docker compose --profile monitoring up -d --build
 ```
 
+- API: http://127.0.0.1:8000
 - Prometheus: http://127.0.0.1:9090
-- Grafana: http://127.0.0.1:3000
-- Grafana username: `admin`
-- Grafana password: `.env` value
+- Grafana: http://127.0.0.1:3000 (username `admin`)
 
-The provisioned Grafana dashboard charts HTTP request rate and p95 latency. Generate API traffic through Swagger to see metrics.
+Generate API requests through Swagger to populate metrics. Stop services with `docker compose down`. `docker compose down -v` deletes named data volumes.
 
-## GitHub Actions
+## AWS + Terraform
 
-On pull requests and pushes to `main`, CI:
-1. Installs development dependencies.
-2. Runs Ruff.
-3. Runs Pytest with coverage.
-4. Builds the Docker image.
+The default AWS region is Sydney (`ap-southeast-2`). The Terraform configuration is set up to reference the existing `t3.micro` EC2 instance `i-059a9940de286cc42`; it does not create or replace an EC2 instance. The stopped instance `i-077fc696b4c455adc` is not used.
 
-Publishing to ECR and deploying to EC2 are opt-in. Configure AWS OIDC first, then set repository secret `AWS_ROLE_TO_ASSUME` and variables `AWS_REGION`, `ECR_REPOSITORY`, `ENABLE_AWS_DEPLOYMENT`, `EC2_INSTANCE_ID`, and `ENABLE_EC2_DEPLOY`. See [docs/aws-deployment.md](docs/aws-deployment.md).
+Follow [docs/aws-deployment.md](docs/aws-deployment.md). The cloud workflow is opt-in and uses GitHub OIDC, ECR and SSM. Confirm the instance's current IAM profile and SSM status before deployment, and review the Terraform plan and AWS costs before applying.
 
-## Terraform
+## Kubernetes
 
-Terraform provisions ECR, EC2, IAM roles, a security group and GitHub OIDC trust. Since an ECR repository was already created manually during project practice, import it into Terraform state before applying:
+See [k8s/README.md](k8s/README.md). Manifests use one API replica and a persistent volume because SQLite is not a multi-replica database. Replace the ECR image placeholder before applying.
 
-```bash
-cd terraform
-terraform init
-terraform import aws_ecr_repository.app devops-task-manager
-terraform plan
-```
+## Jenkins (optional)
 
-See [docs/aws-deployment.md](docs/aws-deployment.md) for OIDC provider import, GitHub settings and deployment instructions. Never commit Terraform state or credentials.
+The Jenkinsfile is an alternative learning pipeline. It requires a Jenkins agent with Python, Docker, AWS CLI and suitable IAM permissions. GitHub Actions is the primary CI/CD path.
 
-## Jenkins
+## Limitations and production hardening
 
-`Jenkinsfile` is an alternative pipeline for Jenkins practice: checkout, install/test/lint, Docker build and (on `main`) ECR push. The Jenkins agent needs Python, Docker, AWS CLI and ECR permissions. Configure credential IDs `aws-access-key-id` and `aws-secret-access-key`; for production prefer an IAM role or short-lived credentials.
-
-## Cost and security notes
-
-- Check current EC2, ECR storage, public IPv4 and data-transfer pricing.
-- Stop or destroy cloud resources when not in use.
-- Do not commit AWS credentials, `.env`, SSH private keys, Terraform state or plans.
-- Prefer IAM roles and GitHub OIDC to long-lived access keys.
-- The API has no authentication; do not store sensitive personal data.
-- SQLite is suitable for this single-instance learning project. Use a managed database for multi-instance production.
-- Restrict port 8000 and add HTTPS before production use.
-
-## Project checklist
-
-- [x] FastAPI CRUD and health check
-- [x] SQLite persistence
-- [x] Pytest suite and Ruff linting
-- [x] Dockerfile and Docker Compose
-- [x] GitHub Actions CI and Docker build
-- [x] ECR publishing workflow
-- [x] EC2 deployment workflow through SSM
-- [x] Terraform definitions for AWS resources
-- [x] Jenkins pipeline
-- [x] Prometheus/Grafana monitoring configuration
-- [ ] Apply infrastructure and verify AWS resources in the account
-- [ ] Configure GitHub OIDC settings and run cloud deployment
-- [ ] Verify the live EC2 API endpoint
-
-See [docs/architecture.md](docs/architecture.md) for the architecture diagram.
+- The API has no authentication; do not store sensitive data.
+- SQLite is for a single-instance demo. Use PostgreSQL/RDS before horizontal scaling.
+- Add HTTPS, authentication, secrets management and private networking before production.
+- Terraform apply and AWS deployment require your own AWS account and explicit approval.
