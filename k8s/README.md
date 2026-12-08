@@ -1,18 +1,12 @@
 # Kubernetes deployment
 
-These manifests target a Kubernetes cluster with a default dynamic StorageClass (for the SQLite PVC) and nodes that can pull from the private ECR repository.
+These manifests target a Kubernetes cluster with a default dynamic StorageClass for the SQLite PVC. Replace the image placeholder in `api.yaml` with your ECR repository URI and an immutable image tag.
 
-## 1. Authenticate and build/push the image
+## 1. Configure ECR image pulls
 
-Configure AWS credentials for the cluster/node image-pull identity. Replace the placeholder registry in `api.yaml` with the ECR repository URI and use an immutable image tag.
+For EKS, attach ECR read permissions to the worker-node IAM role (for example, the AWS managed `AmazonEC2ContainerRegistryReadOnly` policy). For self-managed EC2 Kubernetes nodes, attach an equivalent least-privilege ECR pull policy to the node instance profile. Avoid committing Docker registry credentials to Git.
 
-```bash
-aws ecr get-login-password --region ap-south-1 | kubectl create secret generic ecr-registry --namespace task-manager --from-file=.dockerconfigjson=/dev/stdin --type=kubernetes.io/dockerconfigjson
-```
-
-For real deployments, prefer the cloud's workload/node IAM integration for ECR pulls rather than a manually rotated registry secret. The example command above is illustrative; authenticate Docker with ECR and create the Kubernetes dockerconfigjson secret from Docker's config file if using this method.
-
-## 2. Create the namespace and Grafana secret
+## 2. Create namespace and Grafana secret
 
 ```bash
 kubectl apply -f namespace.yaml
@@ -27,7 +21,7 @@ kubectl apply -f monitoring.yaml
 kubectl -n task-manager get pods,svc,pvc
 ```
 
-Port-forward the UI/API for local access:
+Port-forward services for local access (run each command in a separate terminal):
 
 ```bash
 kubectl -n task-manager port-forward svc/task-manager-api 8000:8000
@@ -35,11 +29,11 @@ kubectl -n task-manager port-forward svc/prometheus 9090:9090
 kubectl -n task-manager port-forward svc/grafana 3000:3000
 ```
 
-Run each port-forward in a separate terminal. Grafana login is `admin` and the password is the Kubernetes Secret value.
+Grafana login is `admin`; use the password supplied when creating the Kubernetes Secret.
 
-## Important limitations
+## Limitations
 
-- SQLite is deliberately configured with one API replica and one ReadWriteOnce PVC. Do not scale this API horizontally with SQLite; use PostgreSQL or a managed database first.
-- The Prometheus example uses ephemeral storage. Add a PVC and retention settings for durable monitoring.
-- The Grafana example provisions the Prometheus data source. Import the dashboard from `monitoring/grafana/dashboards/task-manager.json` or add dashboard provisioning before use.
-- For production, use TLS ingress, NetworkPolicies, PodDisruptionBudgets, resource sizing, secrets management and image scanning.
+- SQLite is configured with one API replica and one ReadWriteOnce PVC. Do not scale horizontally; migrate to PostgreSQL or a managed database first.
+- Prometheus uses ephemeral storage. Add a PVC and retention settings for durable metrics.
+- Grafana provisions the Prometheus data source. Import `monitoring/grafana/dashboards/task-manager.json` manually, or add dashboard provisioning.
+- For production, add TLS ingress, NetworkPolicies, PodDisruptionBudgets, secret management and image scanning.
