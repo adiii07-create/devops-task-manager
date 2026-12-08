@@ -1,18 +1,29 @@
-# Python
 __pycache__/
 *.py[cod]
-*.pyo
-
-# Virtual environment
 venv/
 .venv/
-
-# Testing
 .pytest_cache/
 .coverage
-
-# Environment variables
+htmlcov/
+data/
+*.db
 .env
-
-# IDE
+.env.*
+!.env.example
+*.pem
+*.ppk
+.aws/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db
