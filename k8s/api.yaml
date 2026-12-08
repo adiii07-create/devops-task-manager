@@ -32,7 +32,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/devops-task-manager:latest
+          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-southeast-2.amazonaws.com/devops-task-manager:latest
           imagePullPolicy: Always
           ports:
             - name: http
